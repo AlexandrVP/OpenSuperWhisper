@@ -26,7 +26,7 @@ Ordinary replies, mentions inside longer sentences, and quoted examples are
 preserved by the covered rules. This is a heuristic: a genuinely spoken
 standalone credit or closing phrase can still match. Disable the option when
 dictating such material. It does not detect every hallucination or listen to
-the audio. The existing VAD and decoding thresholds are unchanged. Existing
+the audio. Phrase filtering is independent of the audio-stage [Silero VAD switch](silero-vad.md) and decoding thresholds. Existing
 recording history is not rewritten.
 
 ## Sources

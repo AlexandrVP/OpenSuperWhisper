@@ -67,6 +67,7 @@ xcrun swiftc -D FILTER_STANDALONE_TEST \
     -o build/phrase-filter-tests
 build/phrase-filter-tests
 bash Scripts/check-parakeet-filter.sh
+bash Scripts/check-vad.sh
 
 xcodebuild -project OpenSuperWhisper.xcodeproj -scheme OpenSuperWhisper \
     -configuration Release -destination 'generic/platform=macOS' \
@@ -123,6 +124,7 @@ ditto "$app" "$staging/OpenSuperWhisper.app"
 cp docs/install.md "$staging/INSTALL.md"
 cp LICENSE "$staging/LICENSE.txt"
 mkdir -p "$staging/ThirdPartyLicenses"
+cp OpenSuperWhisper/Silero-VAD-LICENSE.txt "$staging/ThirdPartyLicenses/Silero-VAD-LICENSE.txt"
 cp "$omp_prefix/LICENSE.TXT" "$staging/ThirdPartyLicenses/libomp-LICENSE.txt"
 for dependency in libwhisper/whisper.cpp asian-autocorrect SourcePackages/checkouts/*; do
     if [[ -d "$dependency" ]]; then

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Reject broken, host-dependent or incorrectly labelled macOS release bundles."""
 import argparse
+import hashlib
 import plistlib
 import re
 import subprocess
@@ -28,6 +29,13 @@ def verify(app, prepare=False):
             raise RuntimeError(f"Missing {key}")
     if not (contents / "Resources" / "ggml-silero-v5.1.2.bin").is_file():
         raise RuntimeError("Missing bundled voice-activity detection model")
+    model = contents / "Resources" / "ggml-silero-v5.1.2.bin"
+    if hashlib.sha256(model.read_bytes()).hexdigest() != "29940d98d42b91fbd05ce489f3ecf7c72f0a42f027e4875919a28fb4c04ea2cf":
+        raise RuntimeError("Unexpected Silero VAD model checksum")
+    notice = contents / "Resources" / "Silero-VAD-LICENSE.txt"
+    expected_notice = Path(__file__).resolve().parent.parent / "OpenSuperWhisper" / notice.name
+    if not notice.is_file() or notice.read_bytes() != expected_notice.read_bytes():
+        raise RuntimeError("Missing or incomplete Silero VAD MIT notice")
     frameworks = contents / "Frameworks"
     binaries = []
     for path in sorted(contents.rglob("*")):

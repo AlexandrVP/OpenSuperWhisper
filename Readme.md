@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/app-icon.png" width="128" height="128" alt="OpenSuperWhisper — monkey icon" /></p>
+
 # OpenSuperWhisper — фильтр фраз для Whisper и Parakeet
 
 Форк [Starmel/OpenSuperWhisper](https://github.com/Starmel/OpenSuperWhisper) от
@@ -40,6 +42,13 @@ Phrases** (до 0.1.3 — **Filter Known Whisper Phrases**). Переключа�
 со списком, поэтому фильтр не обнаруживает все галлюцинации и может удалить реально
 произнесённую фразу из списка. При намеренной диктовке таких фраз отключите фильтр
 или отредактируйте список. [Правила, ограничения и источники](docs/whisper_hallucination_filter.md).
+
+## В разработке: общий переключатель Silero VAD
+
+Добавлен **Trim Silence (Silero VAD)** рядом с фильтром фраз: пропускает записи без
+речи и сокращает паузы для Whisper и Parakeet v2/v3. Включён по умолчанию, исходное
+аудио сохраняется. В готовом релизе **0.1.3** VAD пока есть только в Whisper.
+[Поведение, ограничения и лицензия MIT](docs/silero-vad.md).
 
 ## Установка готового приложения
 

@@ -69,6 +69,9 @@ final class AppPreferences {
     @UserDefault(key: "suppressBlankAudio", defaultValue: true)
     var suppressBlankAudio: Bool
 
+    @UserDefault(key: "enableVAD", defaultValue: true)
+    var enableVAD: Bool
+
     @UserDefault(key: "filterWhisperHallucinations", defaultValue: true)
     var filterWhisperHallucinations: Bool
     

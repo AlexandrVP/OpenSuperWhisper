@@ -7,6 +7,7 @@ class FluidAudioEngine: TranscriptionEngine {
     
     private var asrManager: AsrManager?
     private var asrModels: AsrModels?
+    private var vad: SileroVAD?
     private var isCancelled = false
     private var transcriptionTask: Task<String, Error>?
     private var progressTask: Task<Void, Never>?
@@ -48,6 +49,23 @@ class FluidAudioEngine: TranscriptionEngine {
             throw CancellationError()
         }
         
+        try Task.checkCancellation()
+        var preparedAudio: SileroVAD.PreparedAudio?
+        defer { preparedAudio?.remove() }
+        if settings.enableVAD {
+            if vad == nil { vad = try SileroVAD() }
+            preparedAudio = try vad!.prepareAudioFile(at: url) {
+                try Task.checkCancellation()
+                if self.isCancelled { throw CancellationError() }
+            }
+            if preparedAudio?.hasSpeech == false {
+                onProgressUpdate?(1.0)
+                return ""
+            }
+        }
+        try Task.checkCancellation()
+        if isCancelled { throw CancellationError() }
+
         // Start progress monitoring task using FluidAudio's transcriptionProgressStream
         let onProgress = onProgressUpdate
         progressTask?.cancel()
@@ -81,7 +99,8 @@ class FluidAudioEngine: TranscriptionEngine {
         // Perform actual transcription - FluidAudio will emit progress automatically
         // FluidAudio 0.15.x requires an explicit decoder state per transcription.
         var decoderState = try TdtDecoderState(decoderLayers: await asrManager.decoderLayerCount)
-        let result = try await asrManager.transcribe(url, decoderState: &decoderState)
+        let result = try await asrManager.transcribe(preparedAudio?.url ?? url, decoderState: &decoderState)
+        try Task.checkCancellation()
         
         guard !isCancelled else {
             throw CancellationError()

@@ -90,6 +90,10 @@ class SettingsViewModel: ObservableObject {
         }
     }
 
+    @Published var enableVAD: Bool {
+        didSet { AppPreferences.shared.enableVAD = enableVAD }
+    }
+
     @Published var filterWhisperHallucinations: Bool {
         didSet {
             AppPreferences.shared.filterWhisperHallucinations = filterWhisperHallucinations
@@ -219,6 +223,7 @@ class SettingsViewModel: ObservableObject {
         self.fluidAudioModelVersion = prefs.fluidAudioModelVersion
         self.selectedLanguage = prefs.whisperLanguage
         self.suppressBlankAudio = prefs.suppressBlankAudio
+        self.enableVAD = prefs.enableVAD
         self.filterWhisperHallucinations = prefs.filterWhisperHallucinations
         self.showTimestamps = prefs.showTimestamps
         self.temperature = prefs.temperature
@@ -652,6 +657,7 @@ struct Settings {
     
     var selectedLanguage: String
     var suppressBlankAudio: Bool
+    var enableVAD: Bool
     var filterWhisperHallucinations: Bool
     var whisperFilterPhrases: WhisperPhraseList
     var showTimestamps: Bool
@@ -675,6 +681,7 @@ struct Settings {
         self.selectedLanguage = prefs.whisperLanguage
         self.suppressBlankAudio = prefs.suppressBlankAudio
         self.whisperFilterPhrases = .load()
+        self.enableVAD = prefs.enableVAD
         self.filterWhisperHallucinations = prefs.filterWhisperHallucinations
         self.showTimestamps = prefs.showTimestamps
         self.temperature = prefs.temperature
@@ -957,6 +964,23 @@ struct SettingsView: View {
                                 .toggleStyle(SwitchToggleStyle(tint: Color.accentColor))
                                 .labelsHidden()
                         }
+
+                        Toggle(isOn: $viewModel.enableVAD) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Trim Silence (Silero VAD)")
+                                    .font(.subheadline)
+                                Text("Skips silent recordings and trims pauses for Whisper and Parakeet. Keeps original audio.")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                                if viewModel.showTimestamps && viewModel.selectedEngine == "whisper" {
+                                    Text("With timestamps, skips silent recordings but keeps pauses to preserve timing.")
+                                        .font(.caption)
+                                        .foregroundColor(.secondary)
+                                }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .toggleStyle(SwitchToggleStyle(tint: Color.accentColor))
 
                         VStack(alignment: .leading, spacing: 5) {
                             Toggle(isOn: $viewModel.filterWhisperHallucinations) {

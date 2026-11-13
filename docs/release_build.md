@@ -62,3 +62,29 @@ Developer ID signing and notarization can be added when a certificate and Apple
 notarization credentials are available. The upstream `notarize_app.sh` and
 `make_release.sh` use the upstream author's identifiers and are not used by this
 fork's ZIP workflow.
+
+## VAD and icon checks
+
+`Scripts/check-vad.sh` checks the production audio preparation with deterministic
+speech segments: boundary stitching, silence, mono/stereo conversion, AAC import,
+original-file preservation and cleanup after errors/cancellation. It runs as part
+of the release build on both Intel and Apple Silicon.
+
+To test the actual bundled Silero weights, use built whisper.cpp libraries for
+the host architecture and a 16 kHz mono speech WAV (no private recordings needed):
+
+```sh
+VAD_NATIVE_LIB_DIR=libwhisper/build \
+  bash Scripts/check-vad-native.sh /path/to/16khz-mono-speech.wav
+```
+
+The native check also inserts long pauses and places speech across 30-second
+boundaries. It does not download a recognition model or run Parakeet inference.
+A real Parakeet v3 smoke test was additionally run locally; see [VAD notes](silero-vad.md).
+
+The original transparent app artwork is `docs/app-icon.png`. Rebuild all macOS
+icon resolutions with `bash Scripts/generate-app-icon.sh`, then commit the PNG
+and `OpenSuperWhisper/AppIcon.icns` together. README uses the same PNG.
+
+The release verifier checks the bundled Silero model SHA-256 and full MIT notice.
+The notice is also copied to the ZIP's `ThirdPartyLicenses` folder.

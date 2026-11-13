@@ -249,7 +249,7 @@ final class WhisperStateIsolationTests: XCTestCase {
         )
     }
 
-    // The bundled Silero VAD is always on in production: silence must yield no
+    // The bundled Silero VAD is on by default: silence must yield no
     // speech segments (no hallucinations), while trimmed speech still
     // transcribes correctly.
     func testBundledVadDropsSilenceAndKeepsSpeech() async throws {
