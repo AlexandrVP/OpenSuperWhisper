@@ -13,8 +13,11 @@ class SettingsViewModel: ObservableObject {
             AppPreferences.shared.selectedEngine = selectedEngine
             if selectedEngine == "whisper" {
                 loadAvailableModels()
-            } else {
+            } else if selectedEngine == "fluidaudio" {
                 initializeFluidAudioModels()
+            }
+            if oldValue == "gigaam" || selectedEngine == "gigaam" {
+                selectedLanguage = AppPreferences.shared.whisperLanguage
             }
             resetLanguageIfUnsupported()
             Task { @MainActor in
@@ -23,6 +26,43 @@ class SettingsViewModel: ObservableObject {
         }
     }
     
+    @Published private(set) var gigaAMModel = AppPreferences.shared.gigaAMModel
+
+    func selectGigaAM(_ model: GigaAMModel) {
+        guard model.unavailableReason == nil, model.isInstalled else { return }
+        AppPreferences.shared.gigaAMModelVersion = model.rawValue
+        gigaAMModel = model
+        selectedEngine = "gigaam"
+    }
+
+    func downloadGigaAM(_ model: GigaAMModel) async throws {
+        guard !isDownloading else { return }
+        let id = UUID()
+        downloadID = id
+        isDownloading = true
+        downloadProgress = 0
+        downloadingModelName = model.name
+        defer {
+            if downloadID == id {
+                isDownloading = false
+                downloadingModelName = nil
+                downloadID = nil
+                downloadTask = nil
+            }
+        }
+        let task = Task {
+            try await GigaAMModelStore.shared.install(model) { [weak self] progress in
+                Task { @MainActor in
+                    guard let self, self.downloadID == id else { return }
+                    self.downloadProgress = max(self.downloadProgress, progress)
+                }
+            }
+        }
+        downloadTask = task
+        do { try await task.value }
+        catch { if downloadID == id { throw error } }
+    }
+
     @Published var fluidAudioModelVersion: String {
         didSet {
             AppPreferences.shared.fluidAudioModelVersion = fluidAudioModelVersion
@@ -583,32 +623,32 @@ struct SettingsDownloadableModel: Identifiable {
 struct SettingsDownloadableModels {
     static let availableModels = [
         SettingsDownloadableModel(
-            name: "Turbo V3 large",
+            name: "Whisper large-v3-turbo (FP16)",
             isDownloaded: false,
             url: URL(string: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin?download=true")!,
             size: 1624,
-            description: "High accuracy, best quality"
+            description: "16-bit floating-point weights"
         ),
         SettingsDownloadableModel(
-            name: "Turbo V3 medium",
+            name: "Whisper large-v3-turbo (Q8_0)",
             isDownloaded: false,
             url: URL(string: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q8_0.bin?download=true")!,
             size: 874,
-            description: "Balanced speed and accuracy"
+            description: "8-bit quantized weights; smaller download"
         ),
         SettingsDownloadableModel(
-            name: "Turbo V3 small",
+            name: "Whisper large-v3-turbo (Q5_0)",
             isDownloaded: false,
             url: URL(string: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin?download=true")!,
             size: 574,
-            description: "Fastest processing"
+            description: "5-bit quantized weights; smallest download"
         ),
         SettingsDownloadableModel(
-            name: "Turbo V3 Hebrew",
+            name: "Whisper large-v3-turbo (ivrit.ai)",
             isDownloaded: false,
             url: URL(string: "https://huggingface.co/ivrit-ai/whisper-large-v3-turbo-ggml/resolve/main/ggml-model.bin?download=true")!,
             size: 1624,
-            description: "Hebrew fine-tune of Turbo V3 by ivrit.ai. Sets the language to Hebrew.",
+            description: "Hebrew fine-tune by ivrit.ai. Sets the language to Hebrew.",
             filename: "ggml-ivrit-large-v3-turbo.bin",
             preferredLanguage: "he"
         )
@@ -700,6 +740,8 @@ struct SettingsView: View {
     @State private var isRecordingNewShortcut = false
     @State private var showsWhisperPhrases = false
     @State private var selectedTab = 0
+    @State private var browsingEngine: String?
+    @State private var gigaAMDownloadError: String?
     @State private var previousModelURL: URL?
     
     private var sheetSize: CGSize {
@@ -793,14 +835,29 @@ struct SettingsView: View {
                     .font(.headline)
                     .foregroundColor(.primary)
                 
-                Picker("Engine", selection: $viewModel.selectedEngine) {
+                Picker("Engine", selection: Binding(
+                    get: { browsingEngine ?? viewModel.selectedEngine },
+                    set: { choice in
+                        browsingEngine = choice
+                        if choice == "gigaam" {
+                            if viewModel.gigaAMModel.isInstalled {
+                                viewModel.selectGigaAM(viewModel.gigaAMModel)
+                            } else if let installed = GigaAMModel.allCases.first(where: { $0.isInstalled && $0.unavailableReason == nil }) {
+                                viewModel.selectGigaAM(installed)
+                            }
+                        } else {
+                            viewModel.selectedEngine = choice
+                        }
+                    }
+                )) {
                     Text("Parakeet").tag("fluidaudio")
                     Text("Whisper").tag("whisper")
+                    Text("GigaAM").tag("gigaam")
                 }
                 .pickerStyle(.segmented)
                 .padding(.bottom, 8)
                 
-                if viewModel.selectedEngine == "whisper" {
+                if (browsingEngine ?? viewModel.selectedEngine) == "whisper" {
                     VStack(alignment: .leading, spacing: 16) {
                         Text("Whisper Model")
                             .font(.headline)
@@ -844,6 +901,8 @@ struct SettingsView: View {
                         }
                         .padding(.top, 8)
                     }
+                } else if (browsingEngine ?? viewModel.selectedEngine) == "gigaam" {
+                    gigaAMModels
                 } else {
                     VStack(alignment: .leading, spacing: 16) {
                         Text("Parakeet Model")
@@ -896,6 +955,51 @@ struct SettingsView: View {
         .padding()
     }
     
+    private var gigaAMModels: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach(GigaAMModel.allCases) { model in
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(model.name).fontWeight(.medium)
+                        Text(model.details).font(.caption).foregroundStyle(.secondary)
+                        if viewModel.downloadingModelName == model.name {
+                            ProgressView(value: viewModel.downloadProgress)
+                            if viewModel.downloadProgress >= 0.94 {
+                                Text("Preparing model…").font(.caption)
+                            }
+                        }
+                    }
+                    Spacer()
+                    if viewModel.downloadingModelName == model.name {
+                        Button("Cancel") { viewModel.cancelDownload() }
+                    } else if model.isInstalled && model.unavailableReason == nil {
+                        if viewModel.selectedEngine == "gigaam" && viewModel.gigaAMModel == model {
+                            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityLabel("Selected")
+                        } else {
+                            Button("Select") { viewModel.selectGigaAM(model) }
+                        }
+                    } else {
+                        Button("Download") {
+                            Task {
+                                do { try await viewModel.downloadGigaAM(model) }
+                                catch { gigaAMDownloadError = error.localizedDescription }
+                            }
+                        }
+                        .disabled(viewModel.isDownloading || model.unavailableReason != nil)
+                        .help(model.unavailableReason ?? "Download this model")
+                    }
+                }
+                .padding(12)
+                .background(Color(.controlBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
+            }
+        }
+        .alert("Download Error", isPresented: Binding(
+            get: { gigaAMDownloadError != nil }, set: { if !$0 { gigaAMDownloadError = nil } }
+        )) {
+            Button("OK") { gigaAMDownloadError = nil }
+        } message: { Text(gigaAMDownloadError ?? "") }
+    }
+
     private var transcriptionSettings: some View {
         ScrollView {
             VStack(spacing: 20) {
@@ -969,7 +1073,7 @@ struct SettingsView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Trim Silence (Silero VAD)")
                                     .font(.subheadline)
-                                Text("Skips silent recordings and trims pauses for Whisper and Parakeet. Keeps original audio.")
+                                Text("Skips silent recordings and trims pauses for all engines. Keeps original audio.")
                                     .font(.caption)
                                     .foregroundColor(.secondary)
                                 if viewModel.showTimestamps && viewModel.selectedEngine == "whisper" {
@@ -987,7 +1091,7 @@ struct SettingsView: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("Filter Known Phrases")
                                         .font(.subheadline)
-                                    Text("Uses the same phrase lists for Whisper and Parakeet v2/v3. Turn off when dictating these phrases intentionally.")
+                                    Text("Uses the same phrase lists for all engines. Turn off when dictating these phrases intentionally.")
                                         .font(.caption)
                                         .foregroundColor(.secondary)
                                 }
@@ -1492,14 +1596,14 @@ struct SettingsFluidAudioModel: Identifiable {
 struct SettingsFluidAudioModels {
     static let availableModels = [
         SettingsFluidAudioModel(
-            name: "Parakeet v3",
+            name: "parakeet-tdt-0.6b-v3",
             version: "v3",
             isDownloaded: false,
             description: "Multilingual, 25 languages",
             size: 483
         ),
         SettingsFluidAudioModel(
-            name: "Parakeet v2",
+            name: "parakeet-tdt-0.6b-v2",
             version: "v2",
             isDownloaded: false,
             description: "English-only, higher recall",
@@ -1511,6 +1615,7 @@ struct SettingsFluidAudioModels {
 enum OnboardingModelType {
     case whisper(url: URL, size: Int)
     case parakeet(version: String)
+    case gigaAM(GigaAMModel)
 }
 
 struct OnboardingUnifiedModel: Identifiable {
@@ -1521,8 +1626,15 @@ struct OnboardingUnifiedModel: Identifiable {
     let type: OnboardingModelType
     var downloadProgress: Double = 0.0
 
+    var supportedOnThisMac: Bool {
+        if case .gigaAM(let model) = type { return model.unavailableReason == nil }
+        return true
+    }
+
     var huggingFacePageURL: URL? {
         switch type {
+        case .gigaAM(let model):
+            return model.assets.flatMap { URL(string: "https://huggingface.co/" + $0.repository) }
         case .whisper(let url, _):
             return makeHuggingFacePageURL(fromDownloadURL: url)
         case .parakeet(let version):
@@ -1535,45 +1647,47 @@ struct OnboardingUnifiedModel: Identifiable {
 struct OnboardingUnifiedModels {
     static let availableModels = [
         OnboardingUnifiedModel(
-            name: "Whisper V3 Large",
+            name: "Whisper large-v3-turbo (FP16)",
             isDownloaded: false,
-            description: "High accuracy, best quality",
+            description: "16-bit floating-point weights",
             type: .whisper(
                 url: URL(string: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin?download=true")!,
                 size: 1624
             )
         ),
         OnboardingUnifiedModel(
-            name: "Parakeet v3",
+            name: "parakeet-tdt-0.6b-v3",
             isDownloaded: false,
-            description: "Fastest processing and accurate",
+            description: "Multilingual, 25 languages",
             type: .parakeet(version: "v3")
         ),
         OnboardingUnifiedModel(
-            name: "Parakeet v2",
+            name: "parakeet-tdt-0.6b-v2",
             isDownloaded: false,
-            description: "Fastest processing and English-only, higher recall",
+            description: "English-only, higher recall",
             type: .parakeet(version: "v2")
         ),
         OnboardingUnifiedModel(
-            name: "Whisper Medium",
+            name: "Whisper large-v3-turbo (Q8_0)",
             isDownloaded: false,
-            description: "Balanced speed and accuracy",
+            description: "8-bit quantized weights; smaller download",
             type: .whisper(
                 url: URL(string: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q8_0.bin?download=true")!,
                 size: 874
             )
         ),
         OnboardingUnifiedModel(
-            name: "Whisper Small",
+            name: "Whisper large-v3-turbo (Q5_0)",
             isDownloaded: false,
-            description: "Very fast processing",
+            description: "5-bit quantized weights; smallest download",
             type: .whisper(
                 url: URL(string: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin?download=true")!,
                 size: 574
             )
         )
-    ]
+    ] + GigaAMModel.allCases.map {
+        OnboardingUnifiedModel(name: $0.name, isDownloaded: false, description: $0.details, type: .gigaAM($0))
+    }
 }
 
 struct FluidAudioModelDownloadItemView: View {

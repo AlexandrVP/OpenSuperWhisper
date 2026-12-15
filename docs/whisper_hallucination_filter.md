@@ -1,8 +1,9 @@
 # Shared transcription phrase filter
 
 `WhisperHallucinationFilter` is a small, opt-out text postprocessor shared by
-Whisper and both Parakeet versions (v2/v3) since release 0.1.3. Settings >
-Transcription > Output Options contains **Filter Known Phrases** for either engine
+Whisper and both Parakeet versions (v2/v3) since release 0.1.3. As of 0.1.4,
+GigaAM v3 E2E CTC, Multilingual 220M and Large 600M use the same saved lists. Settings >
+Transcription > Output Options contains **Filter Known Phrases** for all engines
 (named **Filter Known Whisper Phrases** before 0.1.3). The preference `filterWhisperHallucinations` defaults
 to true in this patched source. **Посмотреть фразы…** opens two editable lists:
 whole sentences anywhere, and closing sentences at the end of a recording. Use one
@@ -20,7 +21,10 @@ then maps the deleted ranges back to their source segments before timestamp
 formatting. Raw `DetailedTranscription.segments` remain available for diagnostics.
 Parakeet v2 and v3 both use `FluidAudioEngine`, which filters `result.text` before
 trimming and Asian autocorrection. The Whisper segment/timestamp path is unchanged.
-File transcription and live dictation use the filter in their selected engine.
+GigaAM applies the filter after joining all decoded windows. Its multilingual CTC models
+emit unpunctuated text, so a phrase within a continuous line may lack the sentence
+boundary that the matching rules require. File transcription and live dictation
+use the filter in their selected engine.
 
 Ordinary replies, mentions inside longer sentences, and quoted examples are
 preserved by the covered rules. This is a heuristic: a genuinely spoken

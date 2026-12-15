@@ -15,8 +15,8 @@ then push a new version tag on that commit:
 ```sh
 git switch develop
 git pull --ff-only
-git tag -a v0.1.3 -m 'OpenSuperWhisper 0.1.3'
-git push origin v0.1.3
+git tag -a v0.1.4 -m 'OpenSuperWhisper 0.1.4'
+git push origin v0.1.4
 ```
 
 Tags must be `vMAJOR.MINOR.PATCH`. Update `docs/release-notes.md` before tagging.
@@ -45,10 +45,10 @@ Apple Silicon before claiming runtime verification.
 git submodule update --init --recursive
 brew install cmake libomp rust
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
-  BUILD_NUMBER=14 bash Scripts/build-release.sh 0.1.3
+  BUILD_NUMBER=14 bash Scripts/build-release.sh 0.1.4
 ```
 
-Output: `dist/OpenSuperWhisper-0.1.3-macOS-arm64.zip` and `.zip.sha256`.
+Output: `dist/OpenSuperWhisper-0.1.4-macOS-arm64.zip` and `.zip.sha256`.
 The script never replaces the installed application or copies user data/models.
 The binary uses M1-compatible ARM instructions, not the build machine's native
 CPU flags. Metal remains enabled. The minimum supported OS is macOS 15.
@@ -86,5 +86,6 @@ The original transparent app artwork is `docs/app-icon.png`. Rebuild all macOS
 icon resolutions with `bash Scripts/generate-app-icon.sh`, then commit the PNG
 and `OpenSuperWhisper/AppIcon.icns` together. README uses the same PNG.
 
-The release verifier checks the bundled Silero model SHA-256 and full MIT notice.
-The notice is also copied to the ZIP's `ThirdPartyLicenses` folder.
+The release verifier checks the icon, the bundled Silero model SHA-256, the GigaAM
+catalog and preprocessing tables, and both MIT notices. The ZIP also includes
+both notices under `ThirdPartyLicenses`. Speech recognition models download separately.

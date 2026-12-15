@@ -1,0 +1,93 @@
+{
+  "v3_e2e_ctc": {
+    "repository": "inhum/gigaam-v3-coreml",
+    "revision": "43dc96918bc232deafa7b7d0600fb499806f7ac1",
+    "package": "gigaam_v3_e2e.mlpackage",
+    "files": [
+      {
+        "path": "gigaam-melfb.f32",
+        "bytes": 41216,
+        "sha256": "e87260b36046d4384ea4e7ca82ff7e5a82b4f85381c34b16ccfa79c0803ffba2"
+      },
+      {
+        "path": "gigaam-vocab.txt",
+        "bytes": 1083,
+        "sha256": "a5aac1a2913150f1e5400cfca1765406c01d0792c5842e3a1deea85bc8dfbc09"
+      },
+      {
+        "path": "gigaam-window.f32",
+        "bytes": 1280,
+        "sha256": "834a6744851a775dbb1831e9e17f0f702599b4d52c1d97d7638b3f170824419f"
+      },
+      {
+        "path": "gigaam_v3_e2e.mlpackage/Data/com.apple.CoreML/model.mlmodel",
+        "bytes": 469254,
+        "sha256": "8e0c43329503b3b2fc41f6e594f44d7b35acdd0bd61a91bf5741557d716be957"
+      },
+      {
+        "path": "gigaam_v3_e2e.mlpackage/Data/com.apple.CoreML/weights/weight.bin",
+        "bytes": 441914178,
+        "sha256": "706153a1e14e2b26f328f394f3eded2689865eaf2d653c021006a4f3ab3a0ec6"
+      },
+      {
+        "path": "gigaam_v3_e2e.mlpackage/Manifest.json",
+        "bytes": 617,
+        "sha256": "cd7840db2ffe56befcbb3e324dc661846ac5706c4a8c3725be56ff67b37e2eb2"
+      }
+    ]
+  },
+  "multilingual_ctc": {
+    "repository": "voicely/gigaam-multilingual-ctc-coreml",
+    "revision": "ab9175850971b212640fd4b2404feacb658219f5",
+    "package": "GigaAMMultilingualCTC.mlpackage",
+    "files": [
+      {
+        "path": "GigaAMMultilingualCTC.mlpackage/Data/com.apple.CoreML/model.mlmodel",
+        "bytes": 405836,
+        "sha256": "f3142f19fe06a68a5789070b2a0cd07aeea7ea7dfc903afa388b5e6a29db680a"
+      },
+      {
+        "path": "GigaAMMultilingualCTC.mlpackage/Data/com.apple.CoreML/weights/weight.bin",
+        "bytes": 441673294,
+        "sha256": "5e39766e9fa5283c5f9346df0e13bab3d2b998e3d7ac678842ef8558d4a19e99"
+      },
+      {
+        "path": "GigaAMMultilingualCTC.mlpackage/Manifest.json",
+        "bytes": 617,
+        "sha256": "6079c8fa692dbcabe1479e5d238912193d6504741cf6183859100068b253c124"
+      },
+      {
+        "path": "tokens.json",
+        "bytes": 392,
+        "sha256": "b4bb373f5d37285d5993071d351aaa5d2f77b4988991484a589c88e30b756de2"
+      }
+    ]
+  },
+  "multilingual_large_ctc": {
+    "repository": "vadimsuhanov/gigaam-multilingual-large-ctc-coreml",
+    "revision": "518c29adc0273528e71df438a9c4727d5b5c035b",
+    "package": "model.mlpackage",
+    "files": [
+      {
+        "path": "model.mlpackage/Data/com.apple.CoreML/model.mlmodel",
+        "bytes": 548909,
+        "sha256": "2700d61df5ae401f449ec7b0d803b820835172198da195260dd3c1e7dee00000"
+      },
+      {
+        "path": "model.mlpackage/Data/com.apple.CoreML/weights/weight.bin",
+        "bytes": 2341668612,
+        "sha256": "5c358788e9e0ed5b65a434ff68448497ed69f69e2727cfb44c421b0588ae6af7"
+      },
+      {
+        "path": "model.mlpackage/Manifest.json",
+        "bytes": 617,
+        "sha256": "e6d13f3ba85a6a572605876bba9d881a6a27b93b3ea7477d77d3ea95ba14a026"
+      },
+      {
+        "path": "vocabulary.json",
+        "bytes": 703,
+        "sha256": "b8128256dd315f84c13285e0e5f4bd7fcb648bc67b242fb70d8b4e6e65773624"
+      }
+    ]
+  }
+}

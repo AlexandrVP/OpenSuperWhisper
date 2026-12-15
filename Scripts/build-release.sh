@@ -3,11 +3,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-version="${1:-0.1.3}"
+version="${1:-0.1.4}"
 build_number="${BUILD_NUMBER:-14}"
 deployment_target="15.0"
 if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || [[ ! "$build_number" =~ ^[0-9]+$ ]]; then
-    echo "Usage: BUILD_NUMBER=14 $0 0.1.3" >&2
+    echo "Usage: BUILD_NUMBER=14 $0 0.1.4" >&2
     exit 1
 fi
 if [[ "$(uname -s)" != Darwin ]]; then
@@ -84,6 +84,9 @@ app="build/Build/Products/Release/OpenSuperWhisper.app"
 test -x "$app/Contents/MacOS/OpenSuperWhisper"
 /usr/libexec/PlistBuddy -c "Set :LSMinimumSystemVersion $deployment_target" "$app/Contents/Info.plist"
 
+# Xcode may skip the custom .f32 extensions in synchronized folders.
+cp OpenSuperWhisper/gigaam-multilingual-{fb,window}.f32 "$app/Contents/Resources/"
+
 # Normalize Homebrew install names before signing; reject anything unbundled.
 python3 Scripts/verify-release.py "$app" --prepare
 while IFS= read -r -d '' library; do
@@ -124,6 +127,7 @@ ditto "$app" "$staging/OpenSuperWhisper.app"
 cp docs/install.md "$staging/INSTALL.md"
 cp LICENSE "$staging/LICENSE.txt"
 mkdir -p "$staging/ThirdPartyLicenses"
+cp OpenSuperWhisper/GigaAM-LICENSE.txt "$staging/ThirdPartyLicenses/GigaAM-LICENSE.txt"
 cp OpenSuperWhisper/Silero-VAD-LICENSE.txt "$staging/ThirdPartyLicenses/Silero-VAD-LICENSE.txt"
 cp "$omp_prefix/LICENSE.TXT" "$staging/ThirdPartyLicenses/libomp-LICENSE.txt"
 for dependency in libwhisper/whisper.cpp asian-autocorrect SourcePackages/checkouts/*; do

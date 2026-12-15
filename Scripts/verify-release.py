@@ -36,6 +36,14 @@ def verify(app, prepare=False):
     expected_notice = Path(__file__).resolve().parent.parent / "OpenSuperWhisper" / notice.name
     if not notice.is_file() or notice.read_bytes() != expected_notice.read_bytes():
         raise RuntimeError("Missing or incomplete Silero VAD MIT notice")
+    source = Path(__file__).resolve().parent.parent / "OpenSuperWhisper"
+    if info.get("CFBundleIconFile") not in {"AppIcon.icns", "AppIcon"}:
+        raise RuntimeError("Missing or incorrect app icon reference")
+    for name in ("AppIcon.icns", "gigaam-models.json", "gigaam-multilingual-window.f32",
+                 "gigaam-multilingual-fb.f32", "GigaAM-LICENSE.txt"):
+        bundled = contents / "Resources" / name
+        if not bundled.is_file() or bundled.read_bytes() != (source / name).read_bytes():
+            raise RuntimeError(f"Missing or incorrect app resource: {name}")
     frameworks = contents / "Frameworks"
     binaries = []
     for path in sorted(contents.rglob("*")):

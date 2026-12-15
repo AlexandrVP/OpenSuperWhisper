@@ -1,10 +1,10 @@
 <p align="center"><img src="docs/app-icon.png" width="128" height="128" alt="OpenSuperWhisper — monkey icon" /></p>
 
-# OpenSuperWhisper — фильтр фраз для Whisper и Parakeet
+# OpenSuperWhisper — Whisper, Parakeet и GigaAM
 
 Форк [Starmel/OpenSuperWhisper](https://github.com/Starmel/OpenSuperWhisper) от
 [AlexandrVP](https://github.com/AlexandrVP/OpenSuperWhisper): голосовой ввод для macOS
-с общим фильтром фраз для Whisper, Parakeet v2 и v3 и редактором списка прямо в приложении.
+с локальным распознаванием речи и редактируемым фильтром фраз.
 
 **[Скачать готовое приложение](https://github.com/AlexandrVP/OpenSuperWhisper/releases/latest)**
 · [Подробная инструкция / Installation guide](docs/install.md)
@@ -18,7 +18,7 @@
 
 ## Чем этот форк отличается от оригинала
 
-- **Общий фильтр фраз для Whisper и Parakeet v2/v3 (с 0.1.3).** Удаляет совпадения со списком типичных
+- **Общий фильтр фраз для Whisper, Parakeet v2/v3 и GigaAM.** Удаляет совпадения со списком типичных
   субтитров и завершающих фраз, например «Субтитры создавал Дима Торзок» и
   «Продолжение следует». Включён по умолчанию, его можно отключить в настройках.
 - **Редактор фраз в приложении.** Кнопка **«Посмотреть фразы…»** открывает два списка:
@@ -37,17 +37,34 @@
 
 Фильтр находится в **Settings → Transcription → Output Options → Filter Known
 Phrases** (до 0.1.3 — **Filter Known Whisper Phrases**). Переключатель и редактор
-доступны при выборе Whisper и Parakeet. Фильтр работает при диктовке и обработке
+доступны для всех трёх движков с версии 0.1.4. Фильтр работает при диктовке и обработке
 аудиофайлов; уже сохранённую историю не меняет. Это сопоставление текста
 со списком, поэтому фильтр не обнаруживает все галлюцинации и может удалить реально
 произнесённую фразу из списка. При намеренной диктовке таких фраз отключите фильтр
 или отредактируйте список. [Правила, ограничения и источники](docs/whisper_hallucination_filter.md).
 
-## В разработке: общий переключатель Silero VAD
+## GigaAM в версии 0.1.4
+
+На первом запуске выберите модель GigaAM или откройте **Settings → Model → GigaAM**.
+В настройках нажмите **Download** у нужной модели, дождитесь подготовки для Core ML и нажмите **Select**.
+
+| Модель | Загрузка | Особенность |
+| --- | ---: | --- |
+| [GigaAM v3 E2E CTC](https://huggingface.co/inhum/gigaam-v3-coreml) | 442 МБ | Русская речь с пунктуацией и регистром |
+| [GigaAM Multilingual 220M](https://huggingface.co/voicely/gigaam-multilingual-ctc-coreml) | 442 МБ | Русский, английский, казахский, кыргызский и узбекский. Требуется macOS 15+ |
+| [GigaAM Large 600M](https://huggingface.co/vadimsuhanov/gigaam-multilingual-large-ctc-coreml) | 2,34 ГБ | Многоязычная CTC-модель в FP32. Для этого экспорта требуется macOS 26+ |
+
+Каждая модель загружается отдельно. Приложение проверяет SHA-256 и подготавливает модель на Mac.
+Затем диктовка и обработка файлов работают офлайн. **Trim Silence (Silero VAD)** пропускает тишину
+перед распознаванием, **Filter Known Phrases** применяет ваш общий список к готовому тексту.
+Переключатели находятся в **Settings → Transcription → Output Options**.
+Исходные модели GigaAM и их Core ML-конверсии распространяются по лицензии MIT.
+
+## Общий переключатель Silero VAD
 
 Добавлен **Trim Silence (Silero VAD)** рядом с фильтром фраз: пропускает записи без
-речи и сокращает паузы для Whisper и Parakeet v2/v3. Включён по умолчанию, исходное
-аудио сохраняется. В готовом релизе **0.1.3** VAD пока есть только в Whisper.
+речи и сокращает паузы для Whisper, Parakeet и GigaAM. Включён по умолчанию, исходное
+аудио сохраняется. Переключатель доступен с версии **0.1.4**.
 [Поведение, ограничения и лицензия MIT](docs/silero-vad.md).
 
 ## Установка готового приложения
@@ -56,8 +73,8 @@ Phrases** (до 0.1.3 — **Filter Known Whisper Phrases**). Переключа�
 
 - **Apple Silicon: M1 или новее; macOS 15 или новее.** Готовый релиз не поддерживает
   Intel Mac и Windows.
-- Интернет для скачивания приложения и модели. **Whisper V3 Large** в этой версии
-  использует `large-v3-turbo` и занимает примерно **1,6 ГБ**; модель не входит в ZIP.
+- Интернет для скачивания приложения и модели. **Whisper large-v3-turbo (FP16)**
+  занимает примерно **1,6 ГБ**. Модели распознавания скачиваются отдельно.
 - На управляемом рабочем Mac разрешение запуска и доступ к устройствам могут
   ограничиваться настройками организации.
 
@@ -76,7 +93,7 @@ Phrases** (до 0.1.3 — **Filter Known Whisper Phrases**). Переключа�
    или пароль Mac. Делайте это только для сборки, источнику которой доверяете.
    [Инструкция Apple](https://support.apple.com/102445).
 4. На начальном экране выберите язык, клавишу записи и скачайте модель. Для русского
-   языка можно выбрать **Whisper V3 Large**. Дождитесь окончания загрузки и нажмите
+   языка можно выбрать **Whisper large-v3-turbo (FP16)**. Дождитесь окончания загрузки и нажмите
    **Continue**. Перезапуск для применения выбранной модели в 0.1.2 не нужен.
 5. Выдайте приложению доступ к **Микрофону** и **Универсальному доступу**. Для глобальной
    клавиши вроде правой **Option** также включите **Мониторинг ввода**. В системных
@@ -125,20 +142,23 @@ Phrases** (до 0.1.3 — **Filter Known Whisper Phrases**). Переключа�
 
 ## English quick start
 
-This fork adds an editable, opt-out phrase filter shared by **Whisper, Parakeet v2
-and Parakeet v3 since 0.1.3**, fixes loading the selected model on first-run Continue
-in 0.1.2, and provides automatically built release ZIPs. The filter applies to new
+Version 0.1.4 adds **Settings → Model → GigaAM**. Download and select v3 E2E CTC,
+Multilingual 220M, or Large 600M individually. All three run locally with the shared Silero VAD
+and editable phrase lists. The Large 600M Core ML export requires macOS 26 or later.
+
+**Whisper, Parakeet v2/v3 and GigaAM** share an editable phrase filter.
+The filter is on by default. The filter applies to new
 dictation and audio-file transcriptions; existing history is unchanged. Your saved
 lists and enabled/disabled preference survive the update and apply to all engines.
 Parakeet v2 remains English-only. Find **Filter Known Phrases** and **«Посмотреть
-фразы…»** under Settings → Transcription → Output Options with either engine selected.
+фразы…»** under Settings → Transcription → Output Options with any engine selected.
 Matching text can include an intentionally spoken phrase; edit the lists or disable
 the filter when needed.
 
 Download the **arm64 ZIP** from [the latest release](https://github.com/AlexandrVP/OpenSuperWhisper/releases/latest),
 extract it and move the app to Applications. Requires **Apple Silicon and macOS 15+**;
 Intel and Windows are not supported. No Xcode, Homebrew or Git is needed. Models are
-downloaded separately; Whisper V3 Large is `large-v3-turbo`, approximately 1.6 GB.
+downloaded separately; Whisper large-v3-turbo (FP16) is approximately 1.6 GB.
 Homebrew's `opensuperwhisper` installs the upstream app, not this fork.
 
 The release is **ad-hoc signed, without Developer ID or Apple notarization**. For a
@@ -186,7 +206,7 @@ Requires full Xcode 26.2 or newer and Rust targeting `aarch64-apple-darwin`. Ope
 git clone --recurse-submodules https://github.com/AlexandrVP/OpenSuperWhisper.git
 cd OpenSuperWhisper
 brew install cmake libomp rust
-DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer bash Scripts/build-release.sh 0.1.3
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer bash Scripts/build-release.sh 0.1.4
 ```
 
 The ZIP and SHA-256 checksum are written to `dist/`. GitHub Actions builds the same ZIP for branch pushes and pull requests; pushing a `vMAJOR.MINOR.PATCH` tag publishes a release after successful checks. See [release maintenance](docs/release_build.md).

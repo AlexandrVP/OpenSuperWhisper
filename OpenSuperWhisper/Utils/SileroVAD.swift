@@ -1,7 +1,7 @@
 import AVFoundation
 import Foundation
 
-/// The bundled Silero model is shared by Whisper and both Parakeet versions.
+/// The bundled Silero model is shared by all transcription engines.
 /// Each engine owns its context; no extra model download is required.
 final class SileroVAD {
     static let modelPath = Bundle(for: SileroVAD.self)
@@ -143,7 +143,7 @@ final class SileroVAD {
         try file.write(from: buffer)
     }
 
-    private static func convertToPCM(_ source: URL, destination: URL,
+    static func convertToPCM(_ source: URL, destination: URL,
                                      checkCancellation: @escaping () throws -> Void) throws {
         try autoreleasepool {
             let input = try AVAudioFile(forReading: source)

@@ -1,7 +1,7 @@
 # Установка OpenSuperWhisper / Installation
 
-Эта сборка форка AlexandrVP включает общий фильтр фраз для Whisper, Parakeet v2
-и v3 (с 0.1.3) и редактор списка фраз. Требуется **Mac с Apple Silicon (M1 или новее), macOS 15 или новее**.
+Для OpenSuperWhisper 0.1.4 нужен **Mac с Apple Silicon (M1 или новее) и macOS 15+**.
+Только для модели GigaAM Large 600M требуется **macOS 26+**.
 Intel и Windows не поддерживаются. Xcode, Homebrew и Git для установки не нужны.
 
 1. Скачайте `OpenSuperWhisper-<версия>-macOS-arm64.zip` из
@@ -18,9 +18,10 @@ Intel и Windows не поддерживаются. Xcode, Homebrew и Git дл�
    Используйте это только для скачанной вами сборки, которой доверяете.
    [Инструкция Apple](https://support.apple.com/102445).
 4. На начальном экране выберите язык, клавишу и скачайте модель. Для русского
-   языка подойдёт **Whisper V3 Large** (`large-v3-turbo`, примерно **1,6 ГБ**).
-   Модель скачивается отдельно, в ZIP её нет. Дождитесь загрузки и нажмите
-   **Continue**; в 0.1.2 для применения выбора модели перезапуск не нужен.
+   языка подойдёт **GigaAM v3 E2E CTC** (442 МБ) или **Whisper large-v3-turbo (FP16)**
+   (около 1,6 ГБ). Дождитесь загрузки и нажмите **Continue**. Для смены модели
+   откройте **Settings → Model**. В разделе **GigaAM** нажмите **Download**,
+   дождитесь подготовки модели и нажмите **Select**.
 5. Разрешите **Микрофон** и **Универсальный доступ**. Для глобальной клавиши вроде
    правой Option также включите **Мониторинг ввода** для приложения. Перезапустите
    приложение после выдачи разрешений.
@@ -28,10 +29,10 @@ Intel и Windows не поддерживаются. Xcode, Homebrew и Git дл�
    удерживайте её во время речи, затем отпустите. Сначала можно проверить запись
    кнопкой приложения.
 7. Фильтр находится в **Settings → Transcription → Output Options → Filter Known
-   Phrases**. Кнопка **«Посмотреть фразы…»** открывает редактируемые списки. С версии
-   0.1.3 переключатель и списки общие для Whisper и Parakeet v2/v3 и доступны при
-   выборе любого движка. Ранее сохранённые списки и состояние переключателя сохраняются.
-   Parakeet v2 распознаёт только английский; фильтр не добавляет поддержку языков.
+   Phrases**. Кнопка **«Посмотреть фразы…»** открывает редактируемые списки. Эти
+   списки общие для Whisper, Parakeet v2/v3 и GigaAM. Parakeet v2 распознаёт только английский.
+8. Рядом расположен переключатель **Trim Silence (Silero VAD)**. По умолчанию
+   он включён. Если пропадают короткие или тихие фразы, попробуйте его отключить.
 
 ## Обновление и разрешения
 
@@ -56,10 +57,12 @@ choose Done/Cancel if macOS cannot verify the developer, then use System Setting
 Download a model in onboarding and click Continue. Grant Microphone and Accessibility;
 also grant Input Monitoring for single-modifier shortcuts. Restart the app.
 Choose your microphone and configure the recording shortcut. Models are not
-included in the archive; Whisper V3 Large is `large-v3-turbo`, about 1.6 GB.
+included in the archive. Choose a model under Settings → Model. GigaAM Large 600M
+requires macOS 26 or later.
 The editable phrase filter is under Settings → Transcription → Output Options →
-Filter Known Phrases. Since 0.1.3, Whisper and Parakeet v2/v3 share the same switch
-and saved lists. Existing preferences are preserved. Parakeet v2 remains English-only.
+Filter Known Phrases. Whisper, Parakeet v2/v3 and GigaAM share the saved lists and
+the adjacent Trim Silence (Silero VAD) switch. Both filters are on by default.
+Existing preferences are preserved. Parakeet v2 remains English-only.
 
 After an update, macOS may require removing and re-adding the app in Accessibility
 and Input Monitoring because the ad-hoc signature changes. Keep your models and

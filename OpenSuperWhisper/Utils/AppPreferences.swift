@@ -59,11 +59,20 @@ final class AppPreferences {
     @UserDefault(key: "fluidAudioModelVersion", defaultValue: "v3")
     var fluidAudioModelVersion: String
     
+    @UserDefault(key: "gigaAMModelVersion", defaultValue: GigaAMModel.v3.rawValue)
+    var gigaAMModelVersion: String
+
+    var gigaAMModel: GigaAMModel { GigaAMModel(rawValue: gigaAMModelVersion) ?? .v3 }
+
     @UserDefault(key: "qwen3Variant", defaultValue: "f32")
     var qwen3Variant: String
     
     @UserDefault(key: "whisperLanguage", defaultValue: "en")
-    var whisperLanguage: String
+    private var savedWhisperLanguage: String
+    var whisperLanguage: String {
+        get { selectedEngine == "gigaam" ? gigaAMModel.language : savedWhisperLanguage }
+        set { if selectedEngine != "gigaam" { savedWhisperLanguage = newValue } }
+    }
     
     // Transcription settings
     @UserDefault(key: "suppressBlankAudio", defaultValue: true)

@@ -80,6 +80,8 @@ class OnboardingViewModel: ObservableObject {
         unifiedModels = OnboardingUnifiedModels.availableModels.map { model in
             var updatedModel = model
             switch model.type {
+            case .gigaAM(let giga):
+                updatedModel.isDownloaded = giga.isInstalled && giga.unavailableReason == nil
             case .whisper(let url, _):
                 let filename = url.lastPathComponent
                 updatedModel.isDownloaded = modelManager.isModelDownloaded(name: filename)
@@ -100,6 +102,12 @@ class OnboardingViewModel: ObservableObject {
         return AsrModels.modelsExist(at: cacheDirectory, version: asrVersion)
     }
     
+    var selectedGigaAM: GigaAMModel? {
+        guard let row = unifiedModels.first(where: { $0.id == selectedModelId }),
+              case .gigaAM(let model) = row.type else { return nil }
+        return model
+    }
+
     var canContinue: Bool {
         guard let selectedId = selectedModelId else { return false }
         return unifiedModels.contains { $0.id == selectedId && $0.isDownloaded }
@@ -109,6 +117,9 @@ class OnboardingViewModel: ObservableObject {
         selectedModelId = model.id
         
         switch model.type {
+        case .gigaAM(let giga):
+            AppPreferences.shared.gigaAMModelVersion = giga.rawValue
+            AppPreferences.shared.selectedEngine = "gigaam"
         case .whisper(let url, _):
             AppPreferences.shared.selectedEngine = "whisper"
             let modelPath = modelManager.modelsDirectory.appendingPathComponent(url.lastPathComponent).path
@@ -133,6 +144,37 @@ class OnboardingViewModel: ObservableObject {
         }
         
         switch model.type {
+        case .gigaAM(let giga):
+            let id = UUID()
+            downloadID = id
+            defer {
+                if downloadID == id {
+                    downloadID = nil
+                    downloadTask = nil
+                    isDownloading = false
+                    downloadingModelName = nil
+                }
+            }
+            let task = Task {
+                try await GigaAMModelStore.shared.install(giga) { [weak self] progress in
+                    Task { @MainActor in
+                        guard let self, self.downloadID == id else { return }
+                        self.downloadProgress = max(self.downloadProgress, progress)
+                        if let index = self.unifiedModels.firstIndex(where: { $0.id == model.id }) {
+                            self.unifiedModels[index].downloadProgress = self.downloadProgress
+                        }
+                    }
+                }
+            }
+            downloadTask = task
+            do { try await task.value }
+            catch {
+                if downloadID == id { throw error }
+                return
+            }
+            guard downloadID == id, let index = unifiedModels.firstIndex(where: { $0.id == model.id }) else { return }
+            unifiedModels[index].isDownloaded = true
+            selectModel(unifiedModels[index])
         case .whisper(let url, _):
             try await downloadWhisperModel(model: model, url: url)
         case .parakeet(let version):
@@ -379,17 +421,20 @@ struct OnboardingView: View {
                 // Language Selection
                 HStack(spacing: 8) {
                     
-                    Picker("Language", selection: $viewModel.selectedLanguage) {
-                        ForEach(LanguageUtil.availableLanguages, id: \.self) { code in
-                            Text(LanguageUtil.languageNames[code] ?? code)
-                                .tag(code)
+                    if let model = viewModel.selectedGigaAM {
+                        Text(LanguageUtil.languageNames[model.language] ?? model.language)
+                    } else {
+                        Picker("Language", selection: $viewModel.selectedLanguage) {
+                            ForEach(LanguageUtil.availableLanguages, id: \.self) { code in
+                                Text(LanguageUtil.languageNames[code] ?? code).tag(code)
+                            }
                         }
+                        .pickerStyle(.menu)
+                        .frame(width: 150)
                     }
-                    .pickerStyle(.menu)
-                    .frame(width: 150)
                 }
                 
-                if Settings.asianLanguages.contains(viewModel.selectedLanguage) {
+                if viewModel.selectedGigaAM == nil && Settings.asianLanguages.contains(viewModel.selectedLanguage) {
                     Toggle(isOn: $viewModel.useAsianAutocorrect) {
                         Text("Use Asian Autocorrect")
                             .font(.caption)
@@ -617,7 +662,7 @@ struct OnboardingUnifiedModelItemView: View {
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
-                .disabled(viewModel.isDownloading)
+                .disabled(viewModel.isDownloading || !model.supportedOnThisMac)
             }
         }
         .padding(14)

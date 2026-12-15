@@ -52,12 +52,14 @@ class LanguageUtil {
     ]
 
     static func supportedLanguages(engine: String, fluidAudioModelVersion: String) -> [String] {
+        if engine == "gigaam" { return [AppPreferences.shared.gigaAMModel.language] }
         guard engine == "fluidaudio" else { return availableLanguages }
         return fluidAudioModelVersion == "v2" ? parakeetV2Languages : parakeetV3Languages
     }
 
     static func fallbackLanguage(engine: String) -> String {
-        engine == "fluidaudio" ? "en" : "auto"
+        if engine == "gigaam" { return AppPreferences.shared.gigaAMModel.language }
+        return engine == "fluidaudio" ? "en" : "auto"
     }
 
     static func getSystemLanguage() -> String {

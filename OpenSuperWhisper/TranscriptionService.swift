@@ -100,7 +100,7 @@ class TranscriptionService: ObservableObject {
             let prefs = AppPreferences.shared
             return Self(engine: prefs.selectedEngine,
                         modelPath: prefs.selectedWhisperModelPath ?? prefs.selectedModelPath,
-                        modelVersion: prefs.fluidAudioModelVersion)
+                        modelVersion: prefs.selectedEngine == "gigaam" ? prefs.gigaAMModelVersion : prefs.fluidAudioModelVersion)
         }
     }
 
@@ -124,6 +124,9 @@ class TranscriptionService: ObservableObject {
         let engine: TranscriptionEngine
         if selection.engine == "fluidaudio" {
             engine = FluidAudioEngine(modelVersion: selection.modelVersion)
+        } else if selection.engine == "gigaam" {
+            guard let model = GigaAMModel(rawValue: selection.modelVersion) else { throw GigaAMError("Unknown GigaAM model.") }
+            engine = GigaAMEngine(model: model)
         } else {
             guard let path = selection.modelPath else { throw TranscriptionError.contextInitializationFailed }
             engine = WhisperEngine(modelPath: path)
@@ -275,27 +278,17 @@ class TranscriptionService: ObservableObject {
         let preparation = recordingPreparation
         recordingPreparation = nil
 
-        // Setup progress callback for engines
-        if let whisperEngine = engine as? WhisperEngine {
-            whisperEngine.onProgressUpdate = { [weak self] newProgress in
-                Task { @MainActor in
-                    guard let self,
-                          self.transcriptionTask?.id == operationID,
-                          self.cancellationRequestedFor != operationID else { return }
-                    self.progress = newProgress
-                }
-            }
-        } else if let fluidEngine = engine as? FluidAudioEngine {
-            fluidEngine.onProgressUpdate = { [weak self] newProgress in
-                Task { @MainActor in
-                    guard let self,
-                          self.transcriptionTask?.id == operationID,
-                          self.cancellationRequestedFor != operationID else { return }
-                    self.progress = newProgress
-                }
+        let reportProgress: (Float) -> Void = { [weak self] newProgress in
+            Task { @MainActor in
+                guard let self, self.transcriptionTask?.id == operationID,
+                      self.cancellationRequestedFor != operationID else { return }
+                self.progress = newProgress
             }
         }
-        
+        (engine as? WhisperEngine)?.onProgressUpdate = reportProgress
+        (engine as? FluidAudioEngine)?.onProgressUpdate = reportProgress
+        (engine as? GigaAMEngine)?.onProgressUpdate = reportProgress
+
         let task = Task.detached(priority: .userInitiated) { [weak self] in
             if let preparation, preparation.engine === engine {
                 try await preparation.task.value
